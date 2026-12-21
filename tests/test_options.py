@@ -20,6 +20,7 @@ def test_greeks_match_finite_differences(type):
         x = getattr(make(type), field)
         up = rp.black_scholes(make(type, **{field: x + h}))
         down = rp.black_scholes(make(type, **{field: x - h}))
+
         return (up - down) / (2 * h)
 
     assert g.delta == pytest.approx(slope("spot", 1e-3), rel=1e-6)
@@ -36,8 +37,10 @@ def test_greeks_match_finite_differences(type):
 @pytest.mark.parametrize("type", [CALL, PUT])
 def test_implied_volatility_round_trip(vol, strike, type):
     option = make(type, vol=vol, strike=strike)
+
     if rp.black_scholes_greeks(option).vega < 1e-4:
         pytest.skip("the price carries no information on the volatility")
+
     found = rp.implied_volatility(option, rp.black_scholes(option))
     assert found == pytest.approx(vol, abs=1e-7)
 
@@ -45,13 +48,19 @@ def test_implied_volatility_round_trip(vol, strike, type):
 def test_implied_volatility_rejects_arbitrage_prices():
     with pytest.raises(ValueError):
         rp.implied_volatility(make(), 101.0)
+
     with pytest.raises(ValueError):
         rp.implied_volatility(make(PUT, strike=150), 1.0)
 
 
 def test_binomial_converges_at_first_order():
     option = make(strike=100)
-    errors = [abs(rp.binomial(option, n) - rp.black_scholes(option)) for n in (100, 200, 400, 800)]
+
+    errors = [
+        abs(rp.binomial(option, n) - rp.black_scholes(option))
+        for n in (100, 200, 400, 800)
+    ]
+
     ratios = np.array(errors[:-1]) / errors[1:]
     np.testing.assert_allclose(ratios, 2.0, rtol=0.1)
 
@@ -62,7 +71,9 @@ def test_american_exercise():
     call = make(CALL, dividend=0.0)
     assert rp.binomial(put, 1000, american) > rp.binomial(put, 1000) + 0.05
     # Without dividends an American call is never exercised early.
-    assert rp.binomial(call, 1000, american) == pytest.approx(rp.binomial(call, 1000), abs=1e-10)
+    assert rp.binomial(call, 1000, american) == pytest.approx(
+        rp.binomial(call, 1000), abs=1e-10
+    )
     deep = make(PUT, spot=20, dividend=0.0)
     assert rp.binomial(deep, 500, american) == pytest.approx(85.0)
 
@@ -70,13 +81,16 @@ def test_american_exercise():
 def test_american_put_matches_longstaff_schwartz_table():
     # Finite-difference value published in Longstaff and Schwartz (2001), table 1.
     option = rp.Option(spot=36, strike=40, rate=0.06, vol=0.2, maturity=1, type=PUT)
-    assert rp.binomial(option, 5000, rp.Exercise.American) == pytest.approx(4.478, abs=0.01)
+    assert rp.binomial(option, 5000, rp.Exercise.American) == pytest.approx(
+        4.478, abs=0.01
+    )
 
 
 @pytest.mark.parametrize("antithetic", [False, True])
 @pytest.mark.parametrize("control", [False, True])
 def test_monte_carlo_standard_errors_are_honest(antithetic, control):
     """Over many seeds the z-scores must look standard normal."""
+
     option = make()
     exact = rp.black_scholes(option)
     runs = [rp.mc_european(option, 4000, s, antithetic, control) for s in range(300)]
@@ -112,11 +126,17 @@ def test_monte_carlo_greeks():
 
 
 def test_same_seed_same_price():
-    assert rp.mc_european(make(), 1000, 3).price == rp.mc_european(make(), 1000, 3).price
-    assert rp.mc_european(make(), 1000, 3).price != rp.mc_european(make(), 1000, 4).price
+    assert (
+        rp.mc_european(make(), 1000, 3).price == rp.mc_european(make(), 1000, 3).price
+    )
+    assert (
+        rp.mc_european(make(), 1000, 3).price != rp.mc_european(make(), 1000, 4).price
+    )
 
 
-@pytest.mark.parametrize("bad", [{"spot": 0}, {"vol": -0.1}, {"maturity": 0}, {"rate": math.nan}])
+@pytest.mark.parametrize(
+    "bad", [{"spot": 0}, {"vol": -0.1}, {"maturity": 0}, {"rate": math.nan}]
+)
 def test_invalid_inputs_are_rejected(bad):
     with pytest.raises(ValueError):
         make(**bad)

@@ -43,5 +43,6 @@ int main() {
     near("CIR bond", c.price, cir.bond(5), 4 * c.std_error);
 
     if (failures == 0) std::puts("all C++ checks passed");
+
     return failures == 0 ? 0 : 1;
 }

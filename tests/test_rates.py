@@ -13,9 +13,13 @@ def test_short_end_equals_the_short_rate(model):
 
 
 def test_long_end_matches_the_asymptotic_yields():
-    assert MODELS[0].zero_yield(5000) == pytest.approx(0.045 - 0.012**2 / (2 * 0.5**2), abs=1e-4)
+    assert MODELS[0].zero_yield(5000) == pytest.approx(
+        0.045 - 0.012**2 / (2 * 0.5**2), abs=1e-4
+    )
     h = np.sqrt(0.5**2 + 2 * 0.09**2)
-    assert MODELS[1].zero_yield(5000) == pytest.approx(2 * 0.5 * 0.045 / (h + 0.5), abs=1e-4)
+    assert MODELS[1].zero_yield(5000) == pytest.approx(
+        2 * 0.5 * 0.045 / (h + 0.5), abs=1e-4
+    )
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -31,7 +35,12 @@ def test_cir_transition_has_the_right_moments_and_stays_positive():
     draws = np.array([model.simulate(dt, 1, seed)[1] for seed in range(40_000)])
     e = np.exp(-kappa * dt)
     mean = theta + (r0 - theta) * e
-    var = r0 * sigma**2 / kappa * (e - e**2) + theta * sigma**2 / (2 * kappa) * (1 - e) ** 2
+
+    var = (
+        r0 * sigma**2 / kappa * (e - e**2)
+        + theta * sigma**2 / (2 * kappa) * (1 - e) ** 2
+    )
+
     assert draws.min() >= 0
     assert draws.mean() == pytest.approx(mean, rel=0.02)
     assert draws.var() == pytest.approx(var, rel=0.06)
@@ -45,10 +54,12 @@ def test_vasicek_bond_option():
     # Independent check: integrate the payoff under the expiry-forward measure.
     kappa, sigma, theta, r0 = 0.5, 0.012, 0.045, 0.02
     b = (1 - np.exp(-kappa)) / kappa
-    mean = (r0 * np.exp(-kappa) + theta * (1 - np.exp(-kappa)) - sigma**2 / 2 * b**2)
+    mean = r0 * np.exp(-kappa) + theta * (1 - np.exp(-kappa)) - sigma**2 / 2 * b**2
     sd = sigma * np.sqrt((1 - np.exp(-2 * kappa)) / (2 * kappa))
     nodes, weights = np.polynomial.hermite_e.hermegauss(100)
-    bonds = np.array([rp.Vasicek(mean + sd * z, kappa, theta, sigma).bond(4) for z in nodes])
+    bonds = np.array(
+        [rp.Vasicek(mean + sd * z, kappa, theta, sigma).bond(4) for z in nodes]
+    )
     payoff = np.maximum(bonds - 0.5, 0)
     value = model.bond(1) * payoff @ weights / np.sqrt(2 * np.pi)
     assert model.bond_option(0.5, 1, 5) == pytest.approx(value, rel=1e-8)
@@ -64,6 +75,7 @@ def test_calibration_recovers_a_curve_generated_by_the_model(model):
 def test_bootstrap_reprices_par_bonds():
     par = np.array([0.02, 0.021, 0.023, 0.026, 0.028, 0.031, 0.033, 0.035, 0.038, 0.04])
     zeros = rp.bootstrap_par_curve(T, par)
+
     for maturity, coupon in zip(T[2:], par[2:], strict=True):
         dates = np.arange(1, round(2 * maturity) + 1) / 2
         discount = np.exp(-np.interp(dates, T, zeros) * dates)
@@ -78,7 +90,9 @@ def test_bootstrap_of_a_flat_curve_is_flat():
 def test_invalid_parameters_are_rejected():
     with pytest.raises(ValueError):
         rp.Vasicek(0.02, -1, 0.04, 0.01)
+
     with pytest.raises(ValueError):
         rp.Cir(-0.01, 0.5, 0.04, 0.1)
+
     with pytest.raises(ValueError):
         rp.bootstrap_par_curve([1, 2.3], [0.02, 0.03])
