@@ -24,6 +24,7 @@ PYBIND11_MODULE(_core, m) {
                          OptionType type, double dividend) {
                  Option o{spot, strike, rate, dividend, vol, maturity, type};
                  o.validate();
+
                  return o;
              }),
              py::arg("spot"), py::arg("strike"), py::arg("rate"), py::arg("vol"),
