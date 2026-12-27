@@ -11,12 +11,7 @@ from ._core import Cir, Vasicek
 
 
 def bootstrap_par_curve(maturities, par_yields) -> np.ndarray:
-    """Continuously compounded zero yields from par yields.
-
-    Convention of US Treasury par yields: semi-annual coupons, bond-equivalent yields.
-    Maturities up to 6 months have a single payment. Longer ones must be multiples of
-    half a year. Zero yields are interpolated linearly between the quoted maturities.
-    """
+    """Continuously compounded zero yields from par yields."""
 
     t = np.asarray(maturities, dtype=float)
     y = np.asarray(par_yields, dtype=float)
@@ -68,11 +63,7 @@ class Fit:
 def fit_curve(
     model_class, maturities, zero_yields, starts: int = 20, seed: int = 0
 ) -> Fit:
-    """Least-squares fit of Vasicek or CIR to one zero curve, from several starting points.
-
-    One curve identifies sigma poorly: it only enters through convexity. Treat the fitted
-    sigma as a curve parameter, not as a volatility estimate.
-    """
+    """Least-squares fit of Vasicek or CIR to one zero curve, from several starting points."""
 
     t = np.asarray(maturities, dtype=float)
     target = np.asarray(zero_yields, dtype=float)
