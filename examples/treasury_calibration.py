@@ -1,8 +1,4 @@
-"""Fit Vasicek and CIR to US Treasury curves of very different shapes.
-
-Data: daily Treasury par yields, downloaded on first use from a public GitHub mirror of
-home.treasury.gov. Run: python examples/treasury_calibration.py
-"""
+"""Fit Vasicek and CIR to US Treasury curves of very different shapes."""
 
 import urllib.request
 from pathlib import Path
